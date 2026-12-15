@@ -1,0 +1,312 @@
+/* ================================================================
+   НАСТРОЙКИ ОФОРМЛЕНИЯ — меняйте значения справа от двоеточия.
+
+   Каждое поле подписано. Настройки одного поля не влияют на другие:
+   например, шрифт имени в шапке задаётся только в блоке «ИМЯ В ШАПКЕ».
+
+   ТЕКСТЫ САЙТА находятся в файле data.js.
+   Работы и их названия — в projects.js.
+   После изменения сохраните файл и обновите страницу (Ctrl + F5).
+
+   Быстрый пример — изменить только имя в шапке:
+     в data.js:      name: "Ваше Имя",
+     в design.css:   --name-font: Georgia, serif;
+                     --name-weight: 700;
+                     --name-style: italic;
+
+   Размеры и начертания одни и те же на компьютере и телефоне:
+   отдельного набора мобильных шрифтов больше нет.
+   ================================================================ */
+
+/* Oswald лежит рядом с сайтом, поэтому нужный шрифт показывается и на
+   телефонах, где он не установлен. Файлы содержат кириллицу и латиницу. */
+@font-face {
+  font-family: "Oswald";
+  font-style: normal;
+  font-weight: 200 700;
+  font-display: swap;
+  src: url("fonts/oswald-cyrillic.woff2?v=26") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Oswald";
+  font-style: normal;
+  font-weight: 200 700;
+  font-display: swap;
+  src: url("fonts/oswald-latin.woff2?v=26") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* ==============================================================
+     1. ШРИФТЫ-ЗАГОТОВКИ И БАЗОВЫЕ ЦВЕТА
+     ============================================================== */
+
+  /* Основной шрифт сайта. Все поля по умолчанию используют его,
+     но каждое поле можно переключить на свой шрифт. */
+  --font: "Oswald", "Arial Narrow", Arial, sans-serif;
+
+  /* Готовые альтернативы: подставьте нужную в поле вместо var(--font).
+     Можно также написать любой установленный шрифт в кавычках. */
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+
+  /* Цвета сайта */
+  --canvas: rgb(8, 8, 8);              /* фон страниц */
+  --surface: #111111;                  /* фон кадров до загрузки */
+  --surface-raised: #181818;           /* блоки поверх фона */
+  --text: #f2f2ef;                     /* основной текст */
+  --muted: #8e8e88;                    /* второстепенный текст */
+  --border: rgba(255, 255, 255, 0.14); /* линии */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1); /* плавность анимаций */
+  --page-fade: 0.28s;                  /* затемнение при переходе страниц */
+
+  /* ==============================================================
+     2. БАЗОВЫЙ ТЕКСТ СТРАНИЦ
+     ============================================================== */
+
+  --body-font: var(--font);
+  --body-size: 16px;
+  --body-weight: 300;
+  --body-style: normal;
+  --body-line-height: 1.55;
+
+  /* ==============================================================
+     3. ШАПКА
+     ============================================================== */
+
+  --header-height: 128px;                       /* высота шапки на компьютере */
+  --header-padding-x: clamp(20px, 4vw, 80px);   /* отступы шапки по бокам */
+
+  /* ---------- 3.1. Меню «Работы / Контакты» ---------- */
+  --nav-font: var(--font);
+  --nav-size: 13px;
+  --nav-weight: 500;
+  --nav-style: normal;
+  --nav-tracking: 0.05em;                       /* расстояние между буквами */
+  --nav-transform: uppercase;                   /* uppercase / none */
+  --nav-color: rgba(255, 255, 255, 0.58);       /* цвет неактивной ссылки */
+  --nav-color-active: var(--text);              /* цвет активной ссылки */
+  --nav-gap: clamp(20px, 3.2vw, 44px);          /* расстояние между ссылками */
+
+  /* ---------- 3.2. Имя по центру ---------- */
+  --name-font: var(--font);
+  --name-size: clamp(18px, 6.2vw, 24px);        /* на телефоне сохраняется тот же кегль */
+  --name-weight: 500;
+  --name-style: normal;                         /* normal / italic */
+  --name-tracking: 0.005em;
+  --name-transform: uppercase;                  /* uppercase / none */
+  --name-line-height: 1;
+  --name-color: var(--text);
+  --name-offset-x: 0px;                         /* сдвиг вправо/влево */
+  --name-offset-y: 0px;                         /* сдвиг вверх/вниз */
+
+  /* ==============================================================
+     4. СЕТКА КАДРОВ НА ГЛАВНОЙ И В ПРОЕКТАХ
+     ============================================================== */
+
+  /* Зазор между кадрами. 0px — кадры смыкаются полностью. */
+  --grid-gap: 0px;
+
+  /* Количество колонок на широком экране */
+  --grid-columns: 4;
+
+  /* Пропорции каждого кадра: 16 / 9, 4 / 3, 1 / 1 и т. п. */
+  --frame-ratio: 16 / 9;
+  --frame-bg: #111111;
+
+  /* ==============================================================
+     5. НАВЕДЕНИЕ НА КАДР (ГЛАВНАЯ)
+     ============================================================== */
+
+  /* Затемнение всей плитки */
+  --hover-overlay: rgba(0, 0, 0, 0.752);
+  --hover-speed: 0.28s;
+
+  /* Приближение кадра при наведении.
+     1 — без приближения; 1.03 — лёгкое; 1.06 — заметное. */
+  --hover-zoom: 1;
+
+  /* ---------- 5.1. Название проекта ---------- */
+  --hover-title-font: var(--font);
+  --hover-title-size: 20px;
+  --hover-title-weight: 500;
+  --hover-title-style: normal;
+  --hover-title-tracking: 0.005em;
+  --hover-title-line-height: 1.15;
+  --hover-title-transform: uppercase;
+  --hover-title-color: #ffffff;
+
+  /* ---------- 5.2. Вторая строка под названием ---------- */
+  --hover-subtitle-font: var(--font);
+  --hover-subtitle-size: 13px;
+  --hover-subtitle-weight: 400;
+  --hover-subtitle-style: normal;
+  --hover-subtitle-tracking: 0.005em;
+  --hover-subtitle-line-height: 1.4;
+  --hover-subtitle-transform: uppercase;
+  --hover-subtitle-color: rgba(255, 255, 255, 0.78);
+  --hover-subtitle-gap: 6px;                    /* отступ от названия */
+
+  /* ---------- 5.3. Положение текста внутри плитки ---------- */
+  --hover-copy-justify: center;                 /* выше / по центру / ниже */
+  --hover-copy-items: center;                   /* левее / по центру / правее */
+  --hover-copy-align: center;                   /* выравнивание строк текста */
+  --hover-copy-offset-x: 0px;                   /* точный сдвиг текста */
+  --hover-copy-offset-y: 0px;
+  --hover-copy-padding: 20px;                   /* отступы от краёв плитки */
+
+  /* На телефоне плитка затемняется и показывает текст, пока палец лежит
+     на кадре. Используются те же шрифты и цвета, что при наведении на ПК. */
+
+  /* Пример текста в левом нижнем углу:
+     --hover-copy-justify: flex-end;
+     --hover-copy-items: flex-start;
+     --hover-copy-align: left;
+     --hover-copy-padding: 18px 20px;
+     --hover-copy-offset-y: -4px; */
+
+  /* ==============================================================
+     6. СТРАНИЦА ПРОЕКТА
+     ============================================================== */
+
+  /* ---------- 6.1. Название проекта ---------- */
+  --project-title-font: var(--font);
+  --project-title-size: clamp(38px, 5.5vw, 72px);
+  --project-title-weight: 500;
+  --project-title-style: normal;
+  --project-title-tracking: 0.01em;
+  --project-title-line-height: 1.02;
+  --project-title-transform: uppercase;
+  --project-title-color: var(--text);
+
+  /* ---------- 6.2. Подпись проекта ---------- */
+  --project-subtitle-font: var(--font);
+  --project-subtitle-size: 12px;
+  --project-subtitle-weight: 300;
+  --project-subtitle-style: normal;
+  --project-subtitle-tracking: 0.18em;
+  --project-subtitle-line-height: 1.4;
+  --project-subtitle-transform: uppercase;
+  --project-subtitle-color: var(--muted);
+
+  /* ---------- 6.3. Описание проекта ---------- */
+  --project-text-font: var(--font);
+  --project-text-size: 16px;
+  --project-text-weight: 300;
+  --project-text-style: normal;
+  --project-text-line-height: 1.7;
+  --project-text-tracking: 0em;
+  --project-text-color: var(--muted);
+  --project-text-width: 780px;                  /* ширина описания */
+
+  /* ---------- 6.4. Заголовки разделов «Видео», «Сравнение» ---------- */
+  --section-title-font: var(--font);
+  --section-title-size: 13px;
+  --section-title-weight: 400;
+  --section-title-style: normal;
+  --section-title-tracking: 0.2em;
+  --section-title-transform: uppercase;
+  --section-title-color: var(--text);
+
+  /* ---------- 6.5. Видео на странице проекта ---------- */
+  /* Ширина самого видео. Увеличьте значение (например, 1600px),
+     чтобы плеер стал крупнее, или уменьшите (1120px). */
+  --project-video-width: 1440px;
+  /* Максимальная высота вертикального видео (9:16 и т. п.):
+     по ней ограничивается ширина плеера. Горизонтальные ролики не затрагивает. */
+  --project-video-max-height: 82vh;
+  /* Промежуток между видео и кадрами под ним. */
+  --project-video-gap: clamp(48px, 6vw, 96px);
+
+  /* ==============================================================
+     7. СТРАНИЦА КОНТАКТОВ
+     ============================================================== */
+
+  /* ---------- 7.1. Отступы страницы ---------- */
+  --contacts-top-space: clamp(0px, 0.4vw, 6px);  /* от шапки до «Контакты» */
+  --contacts-top-space-mobile: 28px;             /* то же на телефоне */
+  --contacts-head-space: clamp(36px, 5vw, 64px); /* от заголовка до иконок */
+
+  /* ---------- 7.2. Заголовок «Контакты» ---------- */
+  --contacts-title-font: var(--font);
+  --contacts-title-size: clamp(36px, 4.2vw, 58px);
+  --contacts-title-weight: 500;
+  --contacts-title-style: normal;
+  --contacts-title-tracking: 0.005em;
+  --contacts-title-line-height: 0.95;
+  --contacts-title-transform: uppercase;
+  --contacts-title-color: var(--text);
+
+  /* ---------- 7.3. Сетка контактов ---------- */
+  --contact-grid-width: 880px;         /* ширина всего блока контактов */
+  --contact-grid-columns: 4;           /* колонок на компьютере */
+  --contact-grid-columns-mobile: 4;    /* на телефоне все контакты в один ряд */
+  --contact-grid-gap-x: clamp(16px, 3vw, 40px);
+  --contact-grid-gap-y: clamp(28px, 4vw, 48px);
+
+  /* ---------- 7.4. Иконки контактов ---------- */
+  --contact-icon-size: 44px;
+  --contact-icon-size-mobile: 34px;
+  --contact-icon-color: var(--text);
+  --contact-hover-color: #ffffff;
+  --contact-item-gap: clamp(12px, 1.4vw, 18px); /* от иконки до подписи */
+
+  /* ---------- 7.5. Подписи под иконками («YouTube», «Почта») ---------- */
+  --contact-label-font: var(--font);
+  --contact-label-size: 12px;
+  --contact-label-weight: 400;
+  --contact-label-style: normal;
+  --contact-label-tracking: 0.18em;
+  --contact-label-line-height: 1.2;
+  --contact-label-transform: uppercase;
+  --contact-label-color: var(--muted);
+
+  /* ==============================================================
+     8. ПОДВАЛ
+     ============================================================== */
+
+  /* Нижняя строка с именем и годом */
+  --footer-font: var(--font);
+  --footer-size: 12px;
+  --footer-weight: 300;
+  --footer-style: normal;
+  --footer-tracking: 0.04em;
+  --footer-transform: none;
+  --footer-color: var(--muted);
+
+  /* Мелкая сноска со звёздочкой */
+  --footer-disclaimer-font: var(--font);
+  --footer-disclaimer-size: 11px;
+  --footer-disclaimer-weight: 300;
+  --footer-disclaimer-style: normal;
+  --footer-disclaimer-line-height: 1.5;
+  --footer-disclaimer-tracking: 0em;
+  --footer-disclaimer-color: rgba(255, 255, 255, 0.34);
+
+  /* ==============================================================
+     9. ПОДСКАЗКА В ПОЛНОЭКРАННОМ ПРОСМОТРЕ
+     ============================================================== */
+
+  --lightbox-hint-font: var(--font);
+  --lightbox-hint-size: 18px;
+  --lightbox-hint-weight: 400;
+  --lightbox-hint-style: normal;
+  --lightbox-hint-line-height: 1.5;
+  --lightbox-hint-tracking: 0em;
+  --lightbox-hint-color: #ffffff;
+
+  /* ==============================================================
+     10. АДАПТИВНОСТЬ: КОЛИЧЕСТВО КОЛОНОК
+     ============================================================== */
+
+  /* Колонки: до 1000px, до 860px, до 700px.
+     Значения медиазапросов находятся в styles.css и не меняются здесь. */
+  --grid-columns-medium: 3;
+  --grid-columns-small: 2;
+  --grid-columns-mobile: 1;
+}

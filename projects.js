@@ -3,7 +3,7 @@
    Порядок объектов = порядок превью. После каждого объекта ставьте запятую.
    Чтобы добавить работу: скопируйте блок из PROJECT-TEMPLATE.txt и вставьте
    перед последней строкой ];. Заполните поля, положите файлы в images/ и video/.
-   Новые работы автоматически переходят на следующую строку: пять на компьютере.
+   Новые работы автоматически переходят на следующую строку: четыре на компьютере.
 
    БЫСТРАЯ ЗАГРУЗКА + 4K В ПОЛНОМ ЭКРАНЕ:
    каждый кадр хранится в четырёх версиях —
@@ -28,7 +28,7 @@ const PROJECTS = [
     preview: "images/prj-01/web/frame-01-thumb.jpg",
     // Полное описание на странице проекта.
     description: "Видеоряд был снят мной во время поездки на родину. Задачей было передать окружение, природу, людей естественным образом. Снято на камеру Sony ZV-E10 с объективами Sigma.",
-    // Первый кадр — крупный слева, два следующих — справа. Остальные — сетка по три без обрезки.
+    // Кадры идут ровной сеткой; полный кадр без обрезки открывается по клику.
     // thumb — копия для ячеек, src — 1920 px, full — оптимизированный 4K для полного экрана,
     // original — исходный файл 4K без изменений.
     frames: [
@@ -44,17 +44,20 @@ const PROJECTS = [
       { src: "images/prj-01/web/frame-10.jpg", thumb: "images/prj-01/web/frame-10-thumb.jpg", full: "images/prj-01/web/frame-10-full.jpg", original: "images/prj-01/frame-10.jpg" },
     ],
     // Видео: null — пока нет; варианты подключения описаны в инструкции.
-    video: null,
+    video: {
+  provider: "kinescope",
+  src: "https://kinescope.io/5k6pzReykXVp2tueW8Tx95"
+},
     // Сравнение: исходные кадры одного плана на разных этапах.
     // label — редактируемая подпись; src — лёгкая копия из web/ для быстрого показа.
     comparison: {
       frames: [
-        { label: "Log", src: "images/prj-01/comparison/web/vs-1.jpg" },
+        { label: "Лог", src: "images/prj-01/comparison/web/vs-1.jpg" },
         { label: "Rec.709", src: "images/prj-01/comparison/web/vs-2.jpg" },
-        { label: "Primaries", src: "images/prj-01/comparison/web/vs-3.jpg" },
-        { label: "Light, color & skin Fix", src: "images/prj-01/comparison/web/vs-4.jpg" },
-        { label: "Grade", src: "images/prj-01/comparison/web/vs-5.jpg" },
-        { label: "Final", src: "images/prj-01/comparison/web/vs-6.jpg" },
+        { label: "Первичная коррекция", src: "images/prj-01/comparison/web/vs-3.jpg" },
+        { label: "Свет, цвет и кожа", src: "images/prj-01/comparison/web/vs-4.jpg" },
+        { label: "Грейд", src: "images/prj-01/comparison/web/vs-5.jpg" },
+        { label: "Финал", src: "images/prj-01/comparison/web/vs-6.jpg" },
       ],
     },
     // true — пример из референса; для своей работы поставьте false.
@@ -66,14 +69,14 @@ const PROJECTS = [
     // Уникальный адрес работы. Латиница, цифры, дефис. Не повторять.
     id: "prj-02",
     // Название: появляется по центру превью и на странице проекта.
-    title: "Бирюзовый автомобиль",
+    title: "Mazda MX-5",
     // Дополнительная строка под названием.
     subtitle: "Клип",
     // Картинка главной сетки — уменьшенная копия. Автоматически центрируется и заполняет блок.
     preview: "images/prj-02/web/frame-01-thumb.jpg",
     // Полное описание на странице проекта.
     description: "",
-    // Первый кадр — крупный слева, два следующих — справа. Остальные — сетка по три без обрезки.
+    // Кадры идут ровной сеткой; полный кадр без обрезки открывается по клику.
     // thumb — копия для ячеек, src — 1920 px, full — оптимизированный 4K для полного экрана,
     // original — исходный файл 4K без изменений.
     frames: [
@@ -84,17 +87,20 @@ const PROJECTS = [
       { src: "images/prj-02/web/frame-05.jpg", thumb: "images/prj-02/web/frame-05-thumb.jpg", full: "images/prj-02/web/frame-05-full.jpg", original: "images/prj-02/frame-05.jpg" },
     ],
     // Видео: null — пока нет; варианты подключения описаны в инструкции.
-    video: null,
+    video: {
+  provider: "kinescope",
+  src: "https://kinescope.io/6Vi77U6yBmo5fXQPSJ6u3i"
+},
     // Сравнение: исходные кадры одного плана на разных этапах.
     // label — редактируемая подпись; src — лёгкая копия из web/ для быстрого показа.
     comparison: {
       frames: [
-        { label: "Log", src: "images/prj-02/comparison/web/vs-1.jpg" },
+        { label: "Лог", src: "images/prj-02/comparison/web/vs-1.jpg" },
         { label: "Rec.709", src: "images/prj-02/comparison/web/vs-2.jpg" },
-        { label: "Primaries", src: "images/prj-02/comparison/web/vs-3.jpg" },
-        { label: "Light & color Fix", src: "images/prj-02/comparison/web/vs-4.jpg" },
-        { label: "Local grade", src: "images/prj-02/comparison/web/vs-5.jpg" },
-        { label: "Final", src: "images/prj-02/comparison/web/vs-6.jpg" },
+        { label: "Первичная коррекция", src: "images/prj-02/comparison/web/vs-3.jpg" },
+        { label: "Свет и цвет", src: "images/prj-02/comparison/web/vs-4.jpg" },
+        { label: "Локальный грейд", src: "images/prj-02/comparison/web/vs-5.jpg" },
+        { label: "Финал", src: "images/prj-02/comparison/web/vs-6.jpg" },
       ],
     },
     // true — пример из референса; для своей работы поставьте false.
@@ -113,7 +119,7 @@ const PROJECTS = [
     preview: "images/prj-03/web/frame-01-thumb.jpg",
     // Полное описание на странице проекта.
     description: "",
-    // Первый кадр — крупный слева, два следующих — справа. Остальные — сетка по три без обрезки.
+    // Кадры идут ровной сеткой; полный кадр без обрезки открывается по клику.
     // thumb — копия для ячеек, src — 1920 px, full — оптимизированный 4K для полного экрана,
     // original — исходный файл 4K без изменений.
     frames: [
@@ -128,17 +134,21 @@ const PROJECTS = [
       { src: "images/prj-03/web/frame-10.jpg", thumb: "images/prj-03/web/frame-10-thumb.jpg", full: "images/prj-03/web/frame-10-full.jpg", original: "images/prj-03/frame-10.jpg" },
     ],
     // Видео: null — пока нет; варианты подключения описаны в инструкции.
-    video: null,
+    video: {
+  provider: "kinescope",
+  src: "https://kinescope.io/tw6ZGQJPQb9vHWPK6vMmbe",
+  ratio: "3840 / 1600"
+},
     // Сравнение: исходные кадры одного плана на разных этапах.
     // label — редактируемая подпись; src — лёгкая копия из web/ для быстрого показа.
     comparison: {
       frames: [
-        { label: "Log", src: "images/prj-03/comparison/web/vs-1.jpg" },
+        { label: "Лог", src: "images/prj-03/comparison/web/vs-1.jpg" },
         { label: "Rec.709", src: "images/prj-03/comparison/web/vs-2.jpg" },
-        { label: "Primaries", src: "images/prj-03/comparison/web/vs-3.jpg" },
-        { label: "Color & skin Fix", src: "images/prj-03/comparison/web/vs-4.jpg" },
-        { label: "Grade", src: "images/prj-03/comparison/web/vs-5.jpg" },
-        { label: "Final", src: "images/prj-03/comparison/web/vs-6.jpg" },
+        { label: "Первичная коррекция", src: "images/prj-03/comparison/web/vs-3.jpg" },
+        { label: "Цвет и кожа", src: "images/prj-03/comparison/web/vs-4.jpg" },
+        { label: "Грейд", src: "images/prj-03/comparison/web/vs-5.jpg" },
+        { label: "Финал", src: "images/prj-03/comparison/web/vs-6.jpg" },
       ],
     },
     // true — пример из референса; для своей работы поставьте false.
@@ -157,7 +167,7 @@ const PROJECTS = [
     preview: "images/prj-04/web/frame-01-thumb.jpg",
     // Полное описание на странице проекта.
     description: "Футажи, снятые мной специально для цветокоррекции в ''киношном'' стиле. Камера Sony ZV-E10",
-    // Первый кадр — крупный слева, два следующих — справа. Остальные — сетка по три без обрезки.
+    // Кадры идут ровной сеткой; полный кадр без обрезки открывается по клику.
     // thumb — копия для ячеек, src — 1920 px, full — оптимизированный 4K для полного экрана,
     // original — исходный файл 4K без изменений.
     frames: [
@@ -172,17 +182,21 @@ const PROJECTS = [
       { src: "images/prj-04/web/frame-09.jpg", thumb: "images/prj-04/web/frame-09-thumb.jpg", full: "images/prj-04/web/frame-09-full.jpg", original: "images/prj-04/frame-09.jpg" },
     ],
     // Видео: null — пока нет; варианты подключения описаны в инструкции.
-    video: null,
+    video: {
+  provider: "kinescope",
+  src: "https://kinescope.io/jMxTrt66agsiMFh5KGCfy6",
+  ratio: "3840 / 1634"
+},
     // Сравнение: исходные кадры одного плана на разных этапах.
     // label — редактируемая подпись; src — путь к лёгкой копии или оригиналу.
     comparison: {
       frames: [
-        { label: "Log", src: "" },
+        { label: "Лог", src: "" },
         { label: "Rec.709", src: "" },
-        { label: "Primaries", src: "" },
-        { label: "Color & skin Fix", src: "" },
-        { label: "Grade", src: "" },
-        { label: "Final", src: "" },
+        { label: "Первичная коррекция", src: "" },
+        { label: "Цвет и кожа", src: "" },
+        { label: "Грейд", src: "" },
+        { label: "Финал", src: "" },
       ],
     },
     // true — пример из референса; для своей работы поставьте false.
@@ -194,14 +208,14 @@ const PROJECTS = [
     // Уникальный адрес работы. Латиница, цифры, дефис. Не повторять.
     id: "prj-05",
     // Название: появляется по центру превью и на странице проекта.
-    title: "Дайверы",
+    title: "Divers",
     // Дополнительная строка под названием.
     subtitle: "Клип · документалистика",
     // Картинка главной сетки — уменьшенная копия. Автоматически центрируется и заполняет блок.
     preview: "images/prj-05/web/frame-01-thumb.jpg",
     // Полное описание на странице проекта.
     description: "",
-    // Первый кадр — крупный слева, два следующих — справа. Остальные — сетка по три без обрезки.
+    // Кадры идут ровной сеткой; полный кадр без обрезки открывается по клику.
     // thumb — копия для ячеек, src — 1920 px, full — оптимизированный 4K для полного экрана,
     // original — исходный файл 4K без изменений.
     frames: [
@@ -213,17 +227,21 @@ const PROJECTS = [
       { src: "images/prj-05/web/frame-06.jpg", thumb: "images/prj-05/web/frame-06-thumb.jpg", full: "images/prj-05/web/frame-06-full.jpg", original: "images/prj-05/frame-06.jpg" },
     ],
     // Видео: null — пока нет; варианты подключения описаны в инструкции.
-    video: null,
+    video: {
+  provider: "kinescope",
+  src: "https://kinescope.io/5zsj6zDPbmDnsw33pWvJZ3",
+  ratio: "3840 / 1720"
+},
     // Сравнение: исходные кадры одного плана на разных этапах.
     // label — редактируемая подпись; src — путь к лёгкой копии или оригиналу.
     comparison: {
       frames: [
-        { label: "Log", src: "" },
+        { label: "Лог", src: "" },
         { label: "Rec.709", src: "" },
-        { label: "Primaries", src: "" },
-        { label: "Color & skin Fix", src: "" },
-        { label: "Grade", src: "" },
-        { label: "Final", src: "" },
+        { label: "Первичная коррекция", src: "" },
+        { label: "Цвет и кожа", src: "" },
+        { label: "Грейд", src: "" },
+        { label: "Финал", src: "" },
       ],
     },
     // true — пример из референса; для своей работы поставьте false.
@@ -242,7 +260,7 @@ const PROJECTS = [
     preview: "images/prj-06/web/frame-01-thumb.jpg",
     // Полное описание на странице проекта.
     description: "Снятые мной футажи на камеру Sony ZV-E10. Идея была максимально передать невероятный закат, краски неба и переливы водяной глади.",
-    // Первый кадр — крупный слева, два следующих — справа. Остальные — сетка по три без обрезки.
+    // Кадры идут ровной сеткой; полный кадр без обрезки открывается по клику.
     // thumb — копия для ячеек, src — 1920 px, full — оптимизированный 4K для полного экрана,
     // original — исходный файл 4K без изменений.
     frames: [
@@ -253,17 +271,20 @@ const PROJECTS = [
       { src: "images/prj-06/web/frame-05.jpg", thumb: "images/prj-06/web/frame-05-thumb.jpg", full: "images/prj-06/web/frame-05-full.jpg", original: "images/prj-06/frame-05.jpg" },
     ],
     // Видео: null — пока нет; варианты подключения описаны в инструкции.
-    video: null,
+    video: {
+  provider: "kinescope",
+  src: "https://kinescope.io/nuMH1bUWdHDiBvgQrjYfqS"
+},
     // Сравнение: исходные кадры одного плана на разных этапах.
     // label — редактируемая подпись; src — путь к лёгкой копии или оригиналу.
     comparison: {
       frames: [
-        { label: "Log", src: "" },
+        { label: "Лог", src: "" },
         { label: "Rec.709", src: "" },
-        { label: "Primaries", src: "" },
-        { label: "Color & skin Fix", src: "" },
-        { label: "Grade", src: "" },
-        { label: "Final", src: "" },
+        { label: "Первичная коррекция", src: "" },
+        { label: "Цвет и кожа", src: "" },
+        { label: "Грейд", src: "" },
+        { label: "Финал", src: "" },
       ],
     },
     // true — пример из референса; для своей работы поставьте false.
@@ -282,7 +303,7 @@ const PROJECTS = [
     preview: "images/prj-07/web/frame-01-thumb.jpg",
     // Полное описание на странице проекта.
     description: "Несколько клипов снятых мной для бэкстейджа будучи на фотосессии у https://www.instagram.com/ph_ignatova?obrf=dnEzdmcydDQxNXpt",
-    // Первый кадр — крупный слева, два следующих — справа. Остальные — сетка по три без обрезки.
+    // Кадры идут ровной сеткой; полный кадр без обрезки открывается по клику.
     // thumb — копия для ячеек, src — 1920 px, full — оптимизированный 4K для полного экрана,
     // original — исходный файл 4K без изменений.
     frames: [
@@ -298,12 +319,12 @@ const PROJECTS = [
     // label — редактируемая подпись; src — путь к лёгкой копии или оригиналу.
     comparison: {
       frames: [
-        { label: "Log", src: "" },
+        { label: "Лог", src: "" },
         { label: "Rec.709", src: "" },
-        { label: "Primaries", src: "" },
-        { label: "Color & skin Fix", src: "" },
-        { label: "Grade", src: "" },
-        { label: "Final", src: "" },
+        { label: "Первичная коррекция", src: "" },
+        { label: "Цвет и кожа", src: "" },
+        { label: "Грейд", src: "" },
+        { label: "Финал", src: "" },
       ],
     },
     // true — пример из референса; для своей работы поставьте false.
@@ -315,14 +336,14 @@ const PROJECTS = [
     // Уникальный адрес работы. Латиница, цифры, дефис. Не повторять.
     id: "prj-08",
     // Название: появляется по центру превью и на странице проекта.
-    title: "Серфинг",
+    title: "Surfing",
     // Дополнительная строка под названием.
     subtitle: "Клип · cinematic",
     // Картинка главной сетки — уменьшенная копия. Автоматически центрируется и заполняет блок.
     preview: "images/prj-08/web/frame-01-thumb.jpg",
     // Полное описание на странице проекта.
     description: "",
-    // Первый кадр — крупный слева, два следующих — справа. Остальные — сетка по три без обрезки.
+    // Кадры идут ровной сеткой; полный кадр без обрезки открывается по клику.
     // thumb — копия для ячеек, src — 1920 px, full — оптимизированный 4K для полного экрана,
     // original — исходный файл 4K без изменений.
     frames: [
@@ -333,17 +354,21 @@ const PROJECTS = [
 
     ],
     // Видео: null — пока нет; варианты подключения описаны в инструкции.
-    video: null,
+    video: {
+  provider: "kinescope",
+  src: "https://kinescope.io/2jE3FY2xyi24Lo8K9xc8Nf",
+  ratio: "3840 / 1600"
+},
     // Сравнение: исходные кадры одного плана на разных этапах.
     // label — редактируемая подпись; src — путь к лёгкой копии или оригиналу.
     comparison: {
       frames: [
-        { label: "Log", src: "" },
+        { label: "Лог", src: "" },
         { label: "Rec.709", src: "" },
-        { label: "Primaries", src: "" },
-        { label: "Color & skin Fix", src: "" },
-        { label: "Grade", src: "" },
-        { label: "Final", src: "" },
+        { label: "Первичная коррекция", src: "" },
+        { label: "Цвет и кожа", src: "" },
+        { label: "Грейд", src: "" },
+        { label: "Финал", src: "" },
       ],
     },
     // true — пример из референса; для своей работы поставьте false.
@@ -355,14 +380,14 @@ const PROJECTS = [
     // Уникальный адрес работы. Латиница, цифры, дефис. Не повторять.
     id: "prj-09",
     // Название: появляется по центру превью и на странице проекта.
-    title: "Недвижимость",
+    title: "Estate",
     // Дополнительная строка под названием.
     subtitle: "Реклама",
     // Картинка главной сетки — уменьшенная копия. Автоматически центрируется и заполняет блок.
     preview: "images/prj-09/web/frame-01-thumb.jpg",
     // Полное описание на странице проекта.
     description: "",
-    // Первый кадр — крупный слева, два следующих — справа. Остальные — сетка по три без обрезки.
+    // Кадры идут ровной сеткой; полный кадр без обрезки открывается по клику.
     // thumb — копия для ячеек, src — 1920 px, full — оптимизированный 4K для полного экрана,
     // original — исходный файл 4K без изменений.
     frames: [
@@ -376,12 +401,12 @@ const PROJECTS = [
     // label — редактируемая подпись; src — путь к лёгкой копии или оригиналу.
     comparison: {
       frames: [
-        { label: "Log", src: "" },
+        { label: "Лог", src: "" },
         { label: "Rec.709", src: "" },
-        { label: "Primaries", src: "" },
-        { label: "Color & skin Fix", src: "" },
-        { label: "Grade", src: "" },
-        { label: "Final", src: "" },
+        { label: "Первичная коррекция", src: "" },
+        { label: "Цвет и кожа", src: "" },
+        { label: "Грейд", src: "" },
+        { label: "Финал", src: "" },
       ],
     },
     // true — пример из референса; для своей работы поставьте false.
@@ -393,14 +418,14 @@ const PROJECTS = [
     // Уникальный адрес работы. Латиница, цифры, дефис. Не повторять.
     id: "prj-10",
     // Название: появляется по центру превью и на странице проекта.
-    title: "Джаз-бэнд",
+    title: "Jazz-band",
     // Дополнительная строка под названием.
     subtitle: "Клип",
     // Картинка главной сетки — уменьшенная копия. Автоматически центрируется и заполняет блок.
     preview: "images/prj-10/web/frame-01-thumb.jpg",
     // Полное описание на странице проекта.
     description: "",
-    // Первый кадр — крупный слева, два следующих — справа. Остальные — сетка по три без обрезки.
+    // Кадры идут ровной сеткой; полный кадр без обрезки открывается по клику.
     // thumb — копия для ячеек, src — 1920 px, full — оптимизированный 4K для полного экрана,
     // original — исходный файл 4K без изменений.
     frames: [
@@ -417,12 +442,12 @@ const PROJECTS = [
     // label — редактируемая подпись; src — путь к лёгкой копии или оригиналу.
     comparison: {
       frames: [
-        { label: "Log", src: "" },
+        { label: "Лог", src: "" },
         { label: "Rec.709", src: "" },
-        { label: "Primaries", src: "" },
-        { label: "Color & skin Fix", src: "" },
-        { label: "Grade", src: "" },
-        { label: "Final", src: "" },
+        { label: "Первичная коррекция", src: "" },
+        { label: "Цвет и кожа", src: "" },
+        { label: "Грейд", src: "" },
+        { label: "Финал", src: "" },
       ],
     },
     // true — пример из референса; для своей работы поставьте false.

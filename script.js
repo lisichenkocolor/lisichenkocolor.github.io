@@ -18,6 +18,12 @@
   };
   const qs = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // Все надписи сайта берутся из SITE.texts в data.js.
+  const TEXTS = SITE.texts || {};
+  const fillSite = (value) => String(value ?? '')
+    .replace(/\{name\}/g, SITE.name)
+    .replace(/\{role\}/g, SITE.role || '');
+  const text = (key, fallback = '') => fillSite(TEXTS[key] != null ? TEXTS[key] : fallback);
   const safeUrl = (s) => /^(javascript|data|vbscript):/i.test(String(s).trim()) ? '#' : String(s || '#');
   // Служебные разделы Instagram: они не имя профиля, поэтому показываем обычную ссылку.
   const IG_RESERVED = new Set(['p', 'reel', 'reels', 'tv', 'stories', 'explore', 'accounts', 'direct']);
@@ -54,6 +60,53 @@
   const frameThumb = (f) => typeof f === 'object' && f.thumb ? f.thumb : null;
   // Самая полная версия кадра: оптимизированный 4K, исходный 4K или сам файл.
   const originalSrc = f => safeUrl(typeof f === 'object' ? (f.full || f.original || f.src) : f);
+
+  // —— Плавное появление страницы и затемнение при переходе. ——
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  // Длительность берётся из CSS-переменной --page-fade, чтобы настройка была в одном месте.
+  function fadeDuration() {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue('--page-fade').trim();
+    const value = parseFloat(raw);
+    if (!value) return 280;
+    return /ms$/i.test(raw) ? value : value * 1000;
+  }
+  function initPageFade() {
+    const body = document.body;
+    let revealed = false;
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
+      body.classList.add('is-page-ready');
+    };
+    // Без класса js (скрипт отключён) страница сразу видна — CSS её не скрывает.
+    if (!document.documentElement.classList.contains('js')) {
+      body.classList.add('is-page-ready');
+      return;
+    }
+    // Показываем после готовности шрифтов, но не позже 700 мс: без зависаний.
+    setTimeout(reveal, 700);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(reveal, reveal);
+    else reveal();
+    // Возврат из кэша браузера (кнопка «назад»): страница снова видима.
+    window.addEventListener('pageshow', () => {
+      reveal();
+      body.classList.remove('is-page-leaving');
+    });
+    document.addEventListener('click', e => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest('a[href]');
+      if (!a || a.target || a.hasAttribute('download') || a.dataset.noFade != null) return;
+      let url;
+      try { url = new URL(a.href, location.href); } catch (_) { return; }
+      if (url.origin !== location.origin) return; // mailto:, внешние сайты — как обычно
+      if (url.pathname === location.pathname && url.search === location.search) return; // якорь на этой странице
+      if (reducedMotion.matches) return;
+      e.preventDefault();
+      body.classList.add('is-page-leaving');
+      setTimeout(() => { location.href = url.href; }, fadeDuration());
+    });
+  }
+  initPageFade();
 
   // —— Очередь фоновых загрузок: два файла параллельно — прогрев идёт вдвое
   // быстрее, но канал не замиляется десятками запросов. Срочные файлы ставятся
@@ -134,14 +187,20 @@
     viewer.tabIndex = -1;
     viewer.setAttribute('aria-label', 'Полноэкранный просмотр кадров — ' + projectTitle);
     const arrow = '<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="m15 4-8 8 8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    viewer.innerHTML = `<div class="lightbox-stage" aria-label="Изображение: колесо или двойной щелчок для увеличения, перетаскивание для перемещения"></div><div class="lightbox-zoom" role="group" aria-label="Масштаб изображения"><button class="zoom-out" type="button" aria-label="Уменьшить (−)" title="Уменьшить (−)">−</button><output class="zoom-level" aria-label="Масштаб относительно вписанного кадра" aria-live="polite">1×</output><button class="zoom-in" type="button" aria-label="Увеличить (+)" title="Увеличить (+)">+</button><button class="zoom-fit" type="button" aria-label="Сбросить масштаб (0)" title="Сбросить масштаб (0)"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><p class="lightbox-hint" aria-hidden="true"><span>Используйте колёсико мыши для приближения</span></p><p class="lightbox-message" role="status" hidden></p><button class="lightbox-button lightbox-close" type="button" aria-label="Закрыть просмотр (Esc)"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button class="lightbox-button lightbox-prev" type="button" aria-label="Предыдущий кадр">${arrow}</button><button class="lightbox-button lightbox-next" type="button" aria-label="Следующий кадр">${arrow}</button><span class="visually-hidden lightbox-announcement" role="status" aria-live="polite"></span>`;
+    viewer.innerHTML = `<div class="lightbox-stage" aria-label="Изображение: колесо или двойной щелчок для увеличения, перетаскивание для перемещения"></div><div class="lightbox-zoom" role="group" aria-label="Масштаб изображения"><button class="zoom-out" type="button" aria-label="Уменьшить (−)" title="Уменьшить (−)">−</button><output class="zoom-level" aria-label="Масштаб относительно вписанного кадра" aria-live="polite">1×</output><button class="zoom-in" type="button" aria-label="Увеличить (+)" title="Увеличить (+)">+</button><button class="zoom-fit" type="button" aria-label="Сбросить масштаб (0)" title="Сбросить масштаб (0)"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><p class="lightbox-hint" aria-hidden="true"><span>${esc(text('lightboxHint', 'Используйте колёсико мыши для приближения'))}</span></p><p class="lightbox-message" role="status" hidden></p><button class="lightbox-button lightbox-close" type="button" aria-label="Закрыть просмотр (Esc)"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button class="lightbox-button lightbox-prev" type="button" aria-label="Предыдущий кадр">${arrow}</button><button class="lightbox-button lightbox-next" type="button" aria-label="Следующий кадр">${arrow}</button><span class="visually-hidden lightbox-announcement" role="status" aria-live="polite"></span>`;
     document.body.append(viewer);
     const stage = viewer.querySelector('.lightbox-stage');
     const message = viewer.querySelector('.lightbox-message');
     const closeButton = viewer.querySelector('.lightbox-close');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    // Телефон в портретной и в горизонтальной ориентации: в последнем случае
+    // ширина экрана больше 700 px, поэтому одного медиазапроса по ширине мало.
+    const mobileViewer = matchMedia('(max-width: 700px), (hover: none) and (pointer: coarse)');
+    // Телефон повёрнут горизонтально: в этом случае кадр должен заполнить
+    // экран по ширине, даже если сверху видна адресная панель браузера.
+    const landscapeViewport = matchMedia('(orientation: landscape)');
     let active = 0, requestId = 0, currentImage = null, opener = null;
-    let savedOverflow = '', ownedFullscreen = false;
+    let savedOverflow = '', savedHtmlOverflow = '', savedHtmlGutter = '', ownedFullscreen = false;
     const zoomIn = viewer.querySelector('.zoom-in');
     const zoomOut = viewer.querySelector('.zoom-out');
     const zoomFit = viewer.querySelector('.zoom-fit');
@@ -150,7 +209,7 @@
     const previousButton = viewer.querySelector('.lightbox-prev');
     const nextButton = viewer.querySelector('.lightbox-next');
     let hintTimer = null, hintAllowed = false;
-    if (matchMedia('(pointer: coarse)').matches) hint.querySelector('span').textContent = 'Разведите два пальца, чтобы приблизить кадр';
+    if (matchMedia('(pointer: coarse)').matches) hint.querySelector('span').textContent = text('lightboxHintTouch', 'Разведите два пальца, чтобы приблизить кадр');
     function hideHint(immediate = false) {
       clearTimeout(hintTimer); hintTimer = null; hintAllowed = false;
       hint.classList.toggle('is-instant', immediate);
@@ -174,6 +233,14 @@
       nextButton.style.right = Math.max(32,(viewer.clientWidth-right)/2)+'px';
       previousButton.style.setProperty('--navigation-width', Math.min(88,Math.max(48,left-16))+'px');
       nextButton.style.setProperty('--navigation-width', Math.min(88,Math.max(48,viewer.clientWidth-right-16))+'px');
+      // На телефоне вертикальный кадр получает подсказку в чёрном поле над
+      // картинкой — её положение задаёт CSS, а не край изображения.
+      if (mobileViewer.matches && viewer.classList.contains('is-portrait')) {
+        hint.style.removeProperty('left');
+        hint.style.removeProperty('top');
+        hint.style.removeProperty('width');
+        return;
+      }
       // Используем фактический прямоугольник отрисованного изображения, а не
       // повторяем расчёт: дробные CSS-размеры могут округляться иначе у двух слоёв.
       const imageBox = currentImage.getBoundingClientRect();
@@ -195,24 +262,51 @@
       });
     }
     let scale = 1, panX = 0, panY = 0, fittedW = 0, fittedH = 0;
+    let imageOverflows = false;
     let loadingFrame = false, pinch = null, moved = false, lastTap = null;
     const pointers = new Map();
     const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+    // Диалог следует за видимой частью экрана: когда адресная панель
+    // браузера прячется или появляется, внизу не остаётся полоса страницы.
+    function syncViewerBox() {
+      if (!viewer.open) return;
+      const vv = window.visualViewport;
+      const width = vv ? vv.width : window.innerWidth;
+      const height = vv ? vv.height : window.innerHeight;
+      Object.assign(viewer.style, {
+        left: (vv ? vv.offsetLeft : 0) + 'px',
+        top: (vv ? vv.offsetTop : 0) + 'px',
+        width: width + 'px',
+        height: height + 'px'
+      });
+    }
     function paintZoom() {
       const ready = !!currentImage && !loadingFrame;
       zoomIn.disabled = !ready || scale >= 6;
       zoomOut.disabled = !ready || scale <= 1;
       zoomFit.disabled = !ready;
       zoomLevel.textContent = Number(scale.toFixed(1)) + '×';
-      stage.classList.toggle('is-zoomed', ready && scale > 1.001);
-      if (!ready) return;
+      if (!ready) {
+        imageOverflows = false;
+        stage.classList.remove('is-zoomed');
+        return;
+      }
       const box = stage.getBoundingClientRect();
-      const fit = Math.min(box.width / currentImage.naturalWidth, box.height / currentImage.naturalHeight);
+      // На телефоне в горизонтальной ориентации горизонтальный кадр заполняет
+      // экран по ширине (cover). Вертикальный кадр по-прежнему вписывается
+      // целиком, иначе от него осталась бы только средняя полоса.
+      const fill = mobileViewer.matches && landscapeViewport.matches &&
+        currentImage.naturalWidth >= currentImage.naturalHeight;
+      const fit = fill
+        ? Math.max(box.width / currentImage.naturalWidth, box.height / currentImage.naturalHeight)
+        : Math.min(box.width / currentImage.naturalWidth, box.height / currentImage.naturalHeight);
       fittedW = currentImage.naturalWidth * fit;
       fittedH = currentImage.naturalHeight * fit;
       const maxX = Math.max(0, (fittedW * scale - box.width) / 2);
       const maxY = Math.max(0, (fittedH * scale - box.height) / 2);
       panX = clamp(panX, -maxX, maxX); panY = clamp(panY, -maxY, maxY);
+      imageOverflows = fittedW * scale > box.width + 0.5 || fittedH * scale > box.height + 0.5;
+      stage.classList.toggle('is-zoomed', imageOverflows);
       Object.assign(currentImage.style, {width:fittedW+'px',height:fittedH+'px',transform:`translate(-50%, -50%) translate(${panX}px, ${panY}px) scale(${scale})`});
       positionViewerUI(box);
     }
@@ -255,7 +349,7 @@
       pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(pointers.size===1) moved=false;
       if(pointers.size>=2) {pinch=pointerDistance();moved=true;lastTap=null;}
-      if(scale>1) stage.classList.add('is-dragging');
+      if(imageOverflows) stage.classList.add('is-dragging');
     });
     stage.addEventListener('pointermove',e=>{
       const previous = pointers.get(e.pointerId); if(!previous) return;
@@ -269,7 +363,7 @@
           panX+=next.x-pinch.x;panY+=next.y-pinch.y;paintZoom();
         }
         pinch=next;
-      } else if(scale>1){panX+=dx;panY+=dy;paintZoom();}
+      } else if(imageOverflows){panX+=dx;panY+=dy;paintZoom();}
     });
     function endPointer(e){
       if(!pointers.has(e.pointerId))return;
@@ -285,8 +379,14 @@
     ['pointerup','pointercancel','lostpointercapture'].forEach(type=>stage.addEventListener(type,endPointer));
     stage.addEventListener('dragstart',e=>e.preventDefault());
     new ResizeObserver(()=>{if(viewer.open)paintZoom();}).observe(stage);
-    window.addEventListener('resize', () => {if (viewer.open) paintZoom();});
-    window.visualViewport?.addEventListener('resize', () => {if (viewer.open) paintZoom();});
+    function refreshViewer() {
+      if (!viewer.open) return;
+      syncViewerBox();
+      paintZoom();
+    }
+    window.addEventListener('resize', refreshViewer);
+    window.visualViewport?.addEventListener('resize', refreshViewer);
+    window.visualViewport?.addEventListener('scroll', refreshViewer);
     function watchPixelRatio() {
       const resolution = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
       resolution.addEventListener('change', () => {
@@ -312,17 +412,23 @@
       // загружается оригинал — без ресайза, перекодирования и фильтров.
       const quick = quickSrc(frame), full = originalSrc(frame);
       im.src = quick || full;
-      message.textContent = 'Загрузка кадра…'; message.hidden = false;
+      // Пока кадр декодируется, никакой таблички «Загрузка кадра…» нет:
+      // остаётся только чёрный фон или предыдущий кадр.
+      message.hidden = true;
       try { await im.decode(); }
       catch (_) {
         if (token !== requestId || !viewer.open) return;
         fullPaused = false; pumpQueue();
         stage.replaceChildren(); currentImage = null; loadingFrame = false; paintZoom();
+        viewer.classList.remove('is-portrait', 'is-landscape');
         message.textContent = 'Не удалось загрузить кадр. Проверьте путь к оригинальному файлу.';
         return;
       }
       if (token !== requestId || !viewer.open) return;
       message.hidden = true;
+      // Формат кадра задаёт, где показать подсказку и какую панель оставить.
+      viewer.classList.toggle('is-portrait', im.naturalHeight > im.naturalWidth);
+      viewer.classList.toggle('is-landscape', im.naturalHeight <= im.naturalWidth);
       const oldImage = currentImage;
       [...stage.children].forEach(e => {if(e !== oldImage) e.remove();});
       if (oldImage) oldImage.getAnimations().forEach(a=>a.cancel());
@@ -358,7 +464,10 @@
       opener?.classList.add('is-viewer-return');
       viewer.close();
       document.body.style.overflow = savedOverflow;
+      document.documentElement.style.overflow = savedHtmlOverflow;
+      document.documentElement.style.scrollbarGutter = savedHtmlGutter;
       stage.replaceChildren(); currentImage = null; loadingFrame = false; resetZoom();
+      viewer.classList.remove('is-portrait', 'is-landscape');
       message.hidden = true;
       const shouldExit = document.fullscreenElement === viewer;
       ownedFullscreen = false;
@@ -367,8 +476,14 @@
     }
     function openViewer(index, button) {
       opener = button; savedOverflow = document.body.style.overflow;
+      savedHtmlOverflow = document.documentElement.style.overflow;
+      savedHtmlGutter = document.documentElement.style.scrollbarGutter;
       viewer.classList.remove('is-keyboard-navigation');
       viewer.showModal(); document.body.style.overflow = 'hidden';
+      // Полоса прокрутки страницы не должна оставаться сбоку от просмотрщика.
+      document.documentElement.style.overflow = 'hidden';
+      document.documentElement.style.scrollbarGutter = 'auto';
+      syncViewerBox();
       // Не фокусируем крестик: клавиши не должны включать его подсветку.
       viewer.focus({preventScroll:true});
       viewer.querySelector('.lightbox-prev').hidden = frames.length < 2;
@@ -426,7 +541,10 @@
     });
   }
   function initComparison(project) {
-    const labels = ['Log', 'Rec.709', 'Primaries', 'Color & skin Fix', 'Grade', 'Final'];
+    const defaultLabels = ['Лог', 'Rec.709', 'Первичная коррекция', 'Цвет и кожа', 'Грейд', 'Финал'];
+    const labels = Array.isArray(TEXTS.comparisonLabels) && TEXTS.comparisonLabels.length
+      ? TEXTS.comparisonLabels
+      : defaultLabels;
     const configured = project.comparison?.frames;
     if (project.comparison === false) return;
     const steps = Array.isArray(configured) && configured.length ? configured : labels.map(label => ({label, src:''}));
@@ -434,7 +552,7 @@
     section.className = 'project-section project-comparison';
     section.setAttribute('aria-labelledby', 'comparisonTitle');
     const arrow = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="m15 4-8 8 8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    section.innerHTML = `<div class="section-heading"><h2 id="comparisonTitle">Сравнение этапов обработки</h2></div><div class="comparison-player" tabindex="0" role="group" aria-label="Сравнение этапов: используйте стрелки влево и вправо"><div class="comparison-stage"><div class="comparison-window"><div class="comparison-picture"></div><p class="comparison-status" role="status"></p></div><button class="comparison-arrow comparison-prev" type="button" aria-label="Предыдущий этап">${arrow}</button><button class="comparison-arrow comparison-next" type="button" aria-label="Следующий этап">${arrow}</button></div><nav class="comparison-path" aria-label="Этапы обработки">${steps.map((step, i) => `${i ? '<span class="comparison-separator" aria-hidden="true"><svg viewBox="0 0 24 16" width="20" height="16" focusable="false"><path d="M2 8h19m-6-5 6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : ''}<button type="button" data-step="${i}" aria-pressed="${i === 0}">${esc(step.label || labels[i] || 'Этап ' + (i+1))}</button>`).join('')}</nav><span class="visually-hidden comparison-announcement" role="status" aria-live="polite"></span></div>`;
+    section.innerHTML = `<h2 class="visually-hidden" id="comparisonTitle">${esc(text('comparisonHeading', 'Сравнение этапов обработки'))}</h2><div class="comparison-player" tabindex="0" role="group" aria-label="Сравнение этапов: используйте стрелки влево и вправо"><div class="comparison-stage"><div class="comparison-window"><div class="comparison-picture"></div><p class="comparison-status" role="status"></p></div><button class="comparison-arrow comparison-prev" type="button" aria-label="Предыдущий этап">${arrow}</button><button class="comparison-arrow comparison-next" type="button" aria-label="Следующий этап">${arrow}</button></div><nav class="comparison-path" aria-label="Этапы обработки">${steps.map((step, i) => `${i ? '<span class="comparison-separator" aria-hidden="true"><svg viewBox="0 0 24 16" width="20" height="16" focusable="false"><path d="M2 8h19m-6-5 6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : ''}<button type="button" data-step="${i}" aria-pressed="${i === 0}">${esc(step.label || labels[i] || 'Этап ' + (i+1))}</button>`).join('')}</nav><span class="visually-hidden comparison-announcement" role="status" aria-live="polite"></span></div>`;
     qs('#projectContent').append(section);
     const player = section.querySelector('.comparison-player');
     const picture = section.querySelector('.comparison-picture');
@@ -502,28 +620,98 @@
     });
     show(0);
   }
+  // Тексты из data.js подставляются во все размеченные элементы страницы.
+  document.querySelectorAll('[data-text]').forEach(el => {
+    const key = el.getAttribute('data-text');
+    if (TEXTS[key] != null) el.textContent = fillSite(TEXTS[key]);
+  });
+  document.querySelectorAll('[data-text-content]').forEach(el => {
+    const key = el.getAttribute('data-text-content');
+    if (TEXTS[key] != null) el.setAttribute('content', fillSite(TEXTS[key]));
+  });
   document.querySelectorAll('[data-brand]').forEach(e => e.textContent = SITE.name);
   const footName = qs('#footName'); if (footName) footName.textContent = SITE.name;
   const year = qs('#year'); if (year) year.textContent = new Date().getFullYear();
-  if (document.body.dataset.page === 'home') {
-    qs('#studioName').textContent = SITE.headline;
-    // Точный вид исходного эмодзи, независимо от версии системных шрифтов.
-    if (SITE.headline.endsWith('🫡')) {
-      qs('#studioName').textContent = SITE.headline.slice(0, -2);
-      const emoji = document.createElement('img'); emoji.className = 'source-title-emoji';
-      emoji.src = 'images/header-emoji.png'; emoji.alt = '🫡';
-      qs('#studioName').appendChild(emoji);
-    }
-    qs('#studioDesc').textContent = SITE.tagline;
-    const socialWrap = qs('#socialLinks');
-    socialWrap.innerHTML = '';
-    (SITE.socials || []).forEach(s => {
-      const a = document.createElement('a'); a.className = 'social';
-      const href = s.type === 'email' && !/^mailto:/i.test(s.url) ? 'mailto:' + s.url : s.url;
-      a.href = safeUrl(href); a.target = '_blank'; a.rel = 'noopener';
-      a.innerHTML = (SOCIAL_ICONS[s.type] || SOCIAL_ICONS.website) + '<span>' + esc(s.label) + ' <b>' + esc(s.handle || '') + '</b></span>';
-      socialWrap.appendChild(a);
+
+  // Кнопка «наверх»: появляется после прокрутки, возвращает плавно к началу.
+  const toTop = qs('.to-top');
+  if (toTop) {
+    const toggleToTop = () => toTop.classList.toggle('is-visible', window.scrollY > 120);
+    toggleToTop();
+    window.addEventListener('scroll', toggleToTop, {passive: true});
+    toTop.addEventListener('click', () => {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
     });
+  }
+
+  const page = document.body.dataset.page;
+  if (page === 'contacts') {
+    // Контакты живут на отдельной странице; данные берутся из data.js.
+    const list = qs('#contactList');
+    const status = qs('#contactStatus');
+    let statusTimer = 0;
+    // Копирование почты: современный API, а при его отсутствии или отказе — скрытое поле.
+    function legacyCopy(value) {
+      return new Promise((resolve, reject) => {
+        const area = document.createElement('textarea');
+        area.value = value;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.top = '-1000px';
+        area.style.opacity = '0';
+        document.body.append(area);
+        area.focus();
+        area.select();
+        area.setSelectionRange(0, area.value.length);
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) {}
+        area.remove();
+        ok ? resolve() : reject(new Error('copy'));
+      });
+    }
+    function copyText(value) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(value).catch(() => legacyCopy(value));
+      }
+      return legacyCopy(value);
+    }
+    if (list) {
+      // Каждый контакт — иконка соцсети и подпись под ней.
+      // Почта — кнопка: по нажатию адрес копируется, ссылка не открывается.
+      list.innerHTML = (SITE.socials || []).map(s => {
+        const email = s.type === 'email';
+        const icon = SOCIAL_ICONS[s.type] || SOCIAL_ICONS.website;
+        const label = s.label || s.type || 'Контакт';
+        const detail = s.handle || s.url || '';
+        if (email) {
+          const address = String(s.handle || s.url || '').replace(/^mailto:/i, '');
+          return `<button class="contact-card contact-copy" type="button" data-copy="${esc(address)}" aria-label="Скопировать почту — ${esc(address)}"><span class="contact-icon" aria-hidden="true">${icon}</span><span class="contact-label">${esc(label)}</span></button>`;
+        }
+        const aria = detail ? `${label} — ${detail}` : label;
+        return `<a class="contact-card" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(aria)}"><span class="contact-icon" aria-hidden="true">${icon}</span><span class="contact-label">${esc(label)}</span></a>`;
+      }).join('');
+      list.addEventListener('click', e => {
+        const button = e.target.closest('.contact-copy');
+        if (!button) return;
+        const address = button.dataset.copy;
+        const label = button.querySelector('.contact-label');
+        if (label && !button.dataset.label) button.dataset.label = label.textContent;
+        const finish = ok => {
+          if (label) label.textContent = ok ? text('contactCopied', 'Скопировано') : text('contactCopyError', 'Не удалось');
+          button.classList.toggle('is-copied', ok);
+          if (status) status.textContent = ok ? `Почта ${address} скопирована` : 'Не удалось скопировать почту';
+          clearTimeout(statusTimer);
+          statusTimer = setTimeout(() => {
+            if (label) label.textContent = button.dataset.label;
+            button.classList.remove('is-copied');
+            if (status) status.textContent = '';
+          }, 2000);
+        };
+        copyText(address).then(() => finish(true), () => finish(false));
+      });
+    }
+  } else if (page === 'home') {
     function renderGrid() {
       const projects = SITE.projects;
       // На телефоне плитка в одну колонку: без загрузки хватает первых двух.
@@ -531,17 +719,38 @@
       qs('#grid').innerHTML = projects.map((p,i) => `<a class="frame-link" href="${link(p)}" aria-label="${esc(p.title + (p.subtitle ? ' — ' + p.subtitle : ''))}"><img src="${esc(safeUrl(p.preview))}" alt="${esc(p.title)}: превью" ${i===0 ? 'fetchpriority="high" ' : ''}${i >= eagerLimit ? 'loading="lazy"' : ''}><span class="scrim" aria-hidden="true"></span><span class="frame-copy"><strong>${esc(p.title)}</strong>${p.subtitle ? '<small>'+esc(p.subtitle)+'</small>' : ''}</span></a>`).join('');
       qs('#emptyState').hidden = projects.length !== 0;
     }
-    // qs('#demoNote').textContent = SITE.projects.some(p=>p.demo) ? '' : '';
-    // qs('#demoNote').hidden = !SITE.projects.some(p=>p.demo);
+    // На телефоне затемнение и название появляются только пока палец лежит
+    // на кадре. Класс снимается при отпускании, отмене касания, уходе со
+    // страницы и потере фокуса — залипнуть затемнение не может.
+    function initTouchTiles() {
+      const grid = qs('#grid');
+      if (!grid) return;
+      const clear = () => grid.querySelectorAll('.frame-link.is-touching').forEach(tile => tile.classList.remove('is-touching'));
+      grid.addEventListener('touchstart', e => {
+        const tile = e.target.closest('.frame-link');
+        if (!tile) return;
+        clear();
+        tile.classList.add('is-touching');
+      }, { passive: true });
+      document.addEventListener('touchend', clear, { passive: true });
+      document.addEventListener('touchcancel', clear, { passive: true });
+      window.addEventListener('blur', clear);
+      window.addEventListener('pageshow', clear);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
+      document.addEventListener('pointerdown', e => {
+        if (!e.target.closest('.frame-link')) clear();
+      }, { passive: true });
+    }
     renderGrid();
+    initTouchTiles();
     scheduleWarm(null);
   } else {
     const id = new URLSearchParams(location.search).get('id');
     const p = SITE.projects.find(p=>p.id===id);
     const root = qs('#projectContent');
     if (!p) {
-      document.title = 'Проект не найден — ' + SITE.name;
-      root.innerHTML = '<h1>Проект не найден</h1><p class="hero-desc">Возможно, ссылка устарела. Вернитесь к списку работ и выберите проект.</p>';
+      document.title = text('projectNotFoundTitle', 'Проект не найден') + ' — ' + SITE.name;
+      root.innerHTML = '<header class="project-header"><h1>'+esc(text('projectNotFoundTitle', 'Проект не найден'))+'</h1><p class="project-subtitle">'+esc(text('projectNotFoundText', 'Возможно, ссылка устарела — вернитесь к списку работ.'))+'</p></header>';
       return;
     }
     document.title = p.title + ' — ' + SITE.name;
@@ -558,38 +767,147 @@
     function renderStill(f, i, extraClass = '') {
       const src = safeUrl(frameSrc(f)), thumb = frameThumb(f);
       const alt = esc(typeof f === 'object' && f.alt ? f.alt : p.title + ' — кадр ' + (i+1));
-      // Браузер сам выбирает копию под экран: 1280 px для ячеек сетки, 1920 px для большого кадра.
-      const sizes = extraClass === 'feature-main' ? '(max-width: 700px) 100vw, 66vw' : '(max-width: 700px) 50vw, 33vw';
+      // Браузер сам выбирает копию под ширину ячейки: крупный кадр, два малых справа или общая сетка.
+      const sizes = i === 0
+        ? '(max-width: 700px) 100vw, 66vw'
+        : i < 3
+          ? '(max-width: 700px) 50vw, 33vw'
+          : '(max-width: 560px) 100vw, (max-width: 860px) 50vw, (max-width: 1000px) 33vw, 25vw';
       const srcset = thumb ? `${esc(safeUrl(thumb))} 1280w, ${esc(src)} 1920w` : '';
       return `<figure class="still${extraClass ? ' ' + extraClass : ''}"><button class="still-open" type="button" data-frame-index="${i}" aria-label="Открыть кадр ${i+1} в полном размере"><img src="${esc(thumb || src)}"${srcset ? ` srcset="${srcset}" sizes="${sizes}"` : ''} alt="${alt}"${i === 0 ? ' fetchpriority="high"' : ''}${i > 3 ? ' loading="lazy"' : ''}></button>${typeof f === 'object' && f.caption ? `<figcaption>${esc(f.caption)}</figcaption>` : ''}</figure>`;
     }
     function renderFeature() {
-      return `<div class="feature-stills feature-count-${Math.min(frames.length, 3)}">${frames.map((f, i) => renderStill(f, i, i === 0 ? 'feature-main' : (i < 3 ? 'feature-side feature-side-' + i : ''))).join('')}</div>`;
+      const lead = frames.slice(0, 3), rest = frames.slice(3);
+      const mosaic = `<div class="feature-mosaic feature-count-${Math.min(lead.length, 3)}">${lead.map((f, i) => renderStill(f, i, i === 0 ? 'feature-main' : 'feature-side')).join('')}</div>`;
+      const grid = rest.length ? `<div class="feature-stills">${rest.map((f, i) => renderStill(f, i + 3)).join('')}</div>` : '';
+      return mosaic + grid;
     }
-    root.innerHTML = `<header class="project-header"><h1>${esc(p.title)}</h1>${p.subtitle ? '<p class="project-subtitle">'+esc(p.subtitle)+'</p>' : ''}</header><section class="project-description" aria-label="Описание проекта"><p>${linkify(p.description)}</p></section><section class="project-section project-frames" aria-label="Галерея кадров">${renderFeature()}</section><section class="project-section" aria-labelledby="videoTitle"><div class="section-heading"><h2 id="videoTitle">Видео проекта</h2>${p.video ? '<span>Фрагмент</span>' : ''}</div><div id="videoContent"></div></section>`;
+    const videoSection = p.video
+      ? `<section class="project-section project-video" aria-label="${esc(text('videoHeading', 'Видео проекта'))}"><div id="videoContent"></div></section>`
+      : '';
+    const description = String(p.description || '').trim()
+      ? `<section class="project-description" aria-label="Описание проекта"><p>${linkify(p.description)}</p></section>`
+      : '';
+    root.innerHTML = `<header class="project-header"><h1>${esc(p.title)}</h1>${p.subtitle ? '<p class="project-subtitle">'+esc(p.subtitle)+'</p>' : ''}</header>${description}${videoSection}<section class="project-section project-frames" aria-label="Галерея кадров">${renderFeature()}</section>`;
     initLightbox(frames, p.title);
     initComparison(p);
     scheduleWarm(p.id);
-    const v = p.video, holder = qs('#videoContent');
-    if (!v) {
-      holder.className='video-empty';
-      holder.innerHTML = p.demo ? '<p>Здесь будет видеофрагмент проекта.</p><p>Для демонстрационных проектов видео не добавлено. Подключите свой MP4, YouTube или Vimeo в projects.js.</p>' : '<p>Видеофрагмент пока не опубликован.</p>';
-      return;
+    if (p.video) {
+      const v = p.video, holder = qs('#videoContent');
+      const start = Math.max(0, Number(v.start)||0), end = Number(v.end)>start ? Number(v.end) : null;
+      const provider = v.provider;
+      const isFile = provider === 'file';
+      const isEmbed = provider === 'youtube' || provider === 'vimeo' || provider === 'kinescope';
+      holder.className = 'video-wrap' + (isFile ? ' is-file' : isEmbed ? ' is-embed' : '');
+
+      // Пропорции плеера всегда совпадают с пропорциями ролика:
+      // если видео не 16:9, полей вокруг кадра нет.
+      const ratioValue = value => {
+        if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : 0;
+        const s = String(value ?? '').trim().replace(',', '.');
+        if (!s) return 0;
+        const parts = s.match(/^(\d+(?:\.\d+)?)\s*[x×/]\s*(\d+(?:\.\d+)?)$/i) || s.match(/^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)$/);
+        if (parts) {
+          const w = Number(parts[1]), h = Number(parts[2]);
+          return w > 0 && h > 0 ? w / h : 0;
+        }
+        const n = Number(s);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      };
+      const applyRatio = value => {
+        const ratio = ratioValue(value);
+        if (!ratio) return;
+        holder.style.setProperty('--video-ratio', ratio.toFixed(6));
+        holder.classList.toggle('is-portrait', ratio < 1);
+      };
+      applyRatio(v.ratio); // необязательная подсказка из projects.js; ниже уточняется автоматически
+
+      // Запросы для автоопределения пропорций не должны «висеть»: если сервис не ответил за 5 с, остаётся пропорция по умолчанию или подсказка ratio.
+      const fetchWithTimeout = (url, ms = 5000) => {
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+        return fetch(url, { credentials: 'omit', signal: ctrl ? ctrl.signal : undefined })
+          .finally(() => { if (timer) clearTimeout(timer); });
+      };
+      const fetchJson = url => fetchWithTimeout(url).then(r => r.ok ? r.json() : null).catch(() => null);
+      const detectRatio = async embedId => {
+        // Kinescope: точные размеры кадра есть в HTML встроенного плеера.
+        if (provider === 'kinescope') {
+          const html = await fetchWithTimeout('https://kinescope.io/embed/' + encodeURIComponent(embedId))
+            .then(r => r.ok ? r.text() : '').catch(() => '');
+          const size = name => {
+            const m = html.match(new RegExp('property=["\']og:video:' + name + '["\'][^>]*content=["\'](\\d+)', 'i'))
+              || html.match(new RegExp('content=["\'](\\d+)["\'][^>]*property=["\']og:video:' + name + '["\']', 'i'));
+            return m ? Number(m[1]) : 0;
+          };
+          const w = size('width'), h = size('height');
+          if (w > 0 && h > 0) return w / h;
+        }
+        // YouTube и Vimeo (и запасной вариант для Kinescope): данные oEmbed.
+        const url = provider === 'youtube'
+          ? 'https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + embedId) + '&format=json'
+          : provider === 'vimeo'
+            ? 'https://vimeo.com/api/oembed.json?url=' + encodeURIComponent('https://vimeo.com/' + embedId)
+            : 'https://kinescope.io/oembed?url=' + encodeURIComponent('https://kinescope.io/' + embedId) + '&format=json';
+        const data = await fetchJson(url);
+        const w = Number(data && data.width), h = Number(data && data.height);
+        return w > 0 && h > 0 ? w / h : 0;
+      };
+
+      if (isFile) {
+        const player = document.createElement('video'); player.controls=true;player.playsInline=true;player.preload='metadata';player.src=safeUrl(v.src);player.poster=safeUrl(v.poster || p.preview);
+        player.setAttribute('aria-label', 'Видеофрагмент — '+p.title); holder.append(player);
+        player.addEventListener('loadedmetadata',()=>{
+          if (player.videoWidth && player.videoHeight) applyRatio(player.videoWidth / player.videoHeight);
+          if(start < player.duration) player.currentTime=start;
+        });
+        player.addEventListener('play',()=>{if(player.currentTime<start || (end && player.currentTime>=end)) player.currentTime=start;});
+        player.addEventListener('timeupdate',()=>{if(end && player.currentTime>=end){player.pause();player.currentTime=start;}});
+        player.addEventListener('seeking',()=>{if(player.currentTime<start || (end && player.currentTime>end)) player.currentTime=start;});
+        player.addEventListener('error',()=>{holder.className='video-empty'; holder.innerHTML='<p>'+esc(text('videoLoadError', 'Не удалось загрузить видео. Проверьте файл и путь к нему в projects.js.'))+'</p>';});
+      } else if (isEmbed) {
+        const player = document.createElement('iframe'); player.title='Видео — '+p.title;player.loading='lazy';player.allowFullscreen=true;player.referrerPolicy='strict-origin-when-cross-origin';
+        let embedId = v.id, makeSrc;
+        if (provider === 'kinescope') {
+          // Kinescope: id или полная ссылка на видео (https://kinescope.io/embed/ID).
+          // seek+duration показывают только фрагмент, t — старт с доступным началом.
+          const raw = String(v.id || v.src || '').trim();
+          embedId = (raw.match(/kinescope\.io\/(?:embed\/)?([\w-]+)/i) || [])[1] || (/^[\w-]+$/.test(raw) ? raw : '');
+          if (!embedId) { holder.className='video-empty'; holder.textContent='Не удалось определить ID видео Kinescope. Укажите его в поле id в projects.js.'; return; }
+          makeSrc = auto => {
+            const params = [];
+            if (start && end > start) params.push('seek='+Math.floor(start), 'duration='+Math.ceil(end-start));
+            else if (start) params.push('t='+Math.floor(start));
+            if (auto) params.push('autoplay=true', 'preload=true');
+            else if (!v.preload) params.push('preload=false'); // по умолчанию грузится только постер
+            return 'https://kinescope.io/embed/' + encodeURIComponent(embedId) + (params.length ? '?' + params.join('&') : '');
+          };
+          player.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media; gyroscope; accelerometer; clipboard-write; screen-wake-lock;';
+        } else if (provider === 'youtube') {
+          player.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+          makeSrc = auto => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?start=${Math.floor(start)}${end?'&end='+Math.floor(end):''}&rel=0${auto?'&autoplay=1':''}`;
+        } else {
+          player.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+          makeSrc = auto => `https://player.vimeo.com/video/${encodeURIComponent(v.id)}${auto?'?autoplay=1':''}#t=${Math.floor(start)}s`;
+        }
+        player.src = makeSrc(false);
+        holder.append(player);
+        if (embedId) detectRatio(embedId).then(ratio => { if (ratio > 0) applyRatio(ratio); });
+        // Своя обложка (поле poster в projects.js): показывается до нажатия,
+        // после нажатия плеер запускается с автовоспроизведением.
+        if (v.poster) {
+          const cover = document.createElement('button');
+          cover.type = 'button';
+          cover.className = 'video-cover';
+          cover.setAttribute('aria-label', 'Смотреть видео — ' + p.title);
+          cover.innerHTML = `<img src="${esc(safeUrl(v.poster))}" alt=""><span class="video-cover-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path fill="currentColor" d="M8 5.2v13.6L19.4 12 8 5.2Z"/></svg></span>`;
+          cover.addEventListener('click', () => {
+            cover.remove();
+            player.src = makeSrc(true);
+          }, { once: true });
+          holder.append(cover);
+        }
+      } else {holder.className='video-empty';holder.textContent='Неизвестный формат видео. Используйте file, youtube, vimeo или kinescope.';}
     }
-    const start = Math.max(0, Number(v.start)||0), end = Number(v.end)>start ? Number(v.end) : null;
-    holder.className='video-wrap';
-    if (v.provider === 'file') {
-      const player = document.createElement('video'); player.controls=true;player.playsInline=true;player.preload='metadata';player.src=safeUrl(v.src);player.poster=safeUrl(v.poster || p.preview);
-      player.setAttribute('aria-label', 'Видеофрагмент — '+p.title); holder.append(player);
-      player.addEventListener('loadedmetadata',()=>{if(start < player.duration) player.currentTime=start;});
-      player.addEventListener('play',()=>{if(player.currentTime<start || (end && player.currentTime>=end)) player.currentTime=start;});
-      player.addEventListener('timeupdate',()=>{if(end && player.currentTime>=end){player.pause();player.currentTime=start;}});
-      player.addEventListener('seeking',()=>{if(player.currentTime<start || (end && player.currentTime>end)) player.currentTime=start;});
-      player.addEventListener('error',()=>{holder.className='video-empty'; holder.innerHTML='<p>Не удалось загрузить видео. Проверьте файл и путь к нему в projects.js.</p>';});
-    } else if (v.provider === 'youtube' || v.provider === 'vimeo') {
-      const player = document.createElement('iframe'); player.title='Видео — '+p.title;player.loading='lazy';player.allow='fullscreen; picture-in-picture; encrypted-media';player.allowFullscreen=true;player.referrerPolicy='strict-origin-when-cross-origin';
-      player.src = v.provider === 'youtube' ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?start=${Math.floor(start)}${end?'&end='+Math.floor(end):''}&rel=0` : `https://player.vimeo.com/video/${encodeURIComponent(v.id)}#t=${Math.floor(start)}s`;
-      holder.append(player);
-    } else {holder.className='video-empty';holder.textContent='Неизвестный формат видео. Используйте file, youtube или vimeo.';}
   }
 })();
