@@ -60,6 +60,55 @@
   const frameThumb = (f) => typeof f === 'object' && f.thumb ? f.thumb : null;
   // Самая полная версия кадра: оптимизированный 4K, исходный 4K или сам файл.
   const originalSrc = f => safeUrl(typeof f === 'object' ? (f.full || f.original || f.src) : f);
+  // Пропорции: число, '16:9', '16 / 9', '3840x1600' или 'original' / 'auto'.
+  const parseRatio = value => {
+    if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : 0;
+    const s = String(value ?? '').trim().replace(',', '.');
+    if (!s) return 0;
+    const parts = s.match(/^(\d+(?:\.\d+)?)\s*[x×/]\s*(\d+(?:\.\d+)?)$/i)
+      || s.match(/^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)$/);
+    if (parts) {
+      const w = Number(parts[1]), h = Number(parts[2]);
+      return w > 0 && h > 0 ? w / h : 0;
+    }
+    const n = Number(s);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
+  // 'original' / 'auto' — вписать кадр по его собственным пропорциям без обрезки.
+  const isOriginalRatio = value => /^(original|auto|natural|оригинал|оригинальный)$/i.test(String(value ?? '').trim());
+  // Формат верхнего блока: firstFrameRatio проекта или ratio у первого кадра.
+  const firstFrameRatioOf = project => {
+    const first = project && Array.isArray(project.frames) ? project.frames[0] : null;
+    return first && typeof first === 'object' && first.ratio != null
+      ? first.ratio
+      : project && project.firstFrameRatio;
+  };
+
+  // —— Порядок работ в сетке: необязательное поле position в projects.js. ——
+  // position: 1 — проект первым, position: 3 — третьим; без поля — обычный порядок.
+  function orderProjects(list) {
+    const items = (Array.isArray(list) ? list : []).map((project, index) => ({ project, index }));
+    const isPlaced = ({ project }) => {
+      const value = project && project.position;
+      if (value === null || value === undefined || value === '') return false;
+      return Number.isFinite(Number(value));
+    };
+    const placed = items.filter(isPlaced);
+    const placedIndexes = new Set(placed.map(item => item.index));
+    const rest = items.filter(item => !placedIndexes.has(item.index));
+    placed.sort((a, b) => {
+      const pa = Number(a.project.position), pb = Number(b.project.position);
+      if (pa !== pb) return pa - pb;
+      return b.index - a.index; // одинаковые позиции — в исходном порядке
+    });
+    const result = rest.slice();
+    placed.forEach(({ project }) => {
+      const slot = Math.max(0, Math.min(result.length, Math.round(Number(project.position)) - 1));
+      result.splice(slot, 0, { project });
+    });
+    return result.map(item => item.project);
+  }
+  SITE.projects = orderProjects(SITE.projects);
 
   // —— Плавное появление страницы и затемнение при переходе. ——
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -159,7 +208,7 @@
       .filter(p => !touch || p.id === currentId)
       .forEach(p => {
         const isCurrent = p.id === currentId;
-        p.frames.forEach(f => {
+        (p.frames || []).forEach(f => {
           if (isCurrent) {
             // Кадры текущего проекта уже на экране: догружаем только полные 4K.
             enqueueOriginal(originalSrc(f));
@@ -208,6 +257,8 @@
     const hint = viewer.querySelector('.lightbox-hint');
     const previousButton = viewer.querySelector('.lightbox-prev');
     const nextButton = viewer.querySelector('.lightbox-next');
+    // Подсказка про приближение видна 1,5 секунды.
+    const hintDuration = 1500;
     let hintTimer = null, hintAllowed = false;
     if (matchMedia('(pointer: coarse)').matches) hint.querySelector('span').textContent = text('lightboxHintTouch', 'Разведите два пальца, чтобы приблизить кадр');
     function hideHint(immediate = false) {
@@ -223,7 +274,7 @@
       // Отдельное измерение запускает короткий переход даже при повторном открытии.
       void hint.offsetWidth;
       hint.classList.add('is-visible'); hint.setAttribute('aria-hidden', 'false');
-      hintTimer = setTimeout(()=>hideHint(), 3000);
+      hintTimer = setTimeout(()=>hideHint(), hintDuration);
     }
     function positionViewerUI(box) {
       const left = Math.max(box.left, box.left+box.width/2-fittedW*scale/2+panX);
@@ -545,8 +596,10 @@
     const labels = Array.isArray(TEXTS.comparisonLabels) && TEXTS.comparisonLabels.length
       ? TEXTS.comparisonLabels
       : defaultLabels;
-    const configured = project.comparison?.frames;
-    if (project.comparison === false) return;
+    // null или false полностью убирают блок сравнения.
+    if (project.comparison == null || project.comparison === false) return;
+    const configured = project.comparison.frames;
+    if (configured === null) return;
     const steps = Array.isArray(configured) && configured.length ? configured : labels.map(label => ({label, src:''}));
     const section = document.createElement('section');
     section.className = 'project-section project-comparison';
@@ -755,7 +808,11 @@
     }
     document.title = p.title + ' — ' + SITE.name;
     qs('meta[name="description"]').content = p.description;
-    const frames = p.frames?.length ? p.frames : [p.preview];
+    // frames: null полностью убирает галерею; пустой массив — прежний запасной
+    // вариант с превью проекта. description: null и video: null тоже скрывают блоки.
+    const frames = p.frames === null
+      ? []
+      : (Array.isArray(p.frames) && p.frames.length ? p.frames : (p.preview ? [p.preview] : []));
     // 4K первого кадра начинает грузиться сразу, ещё до клика: полный экран
     // открывается с полным разрешением почти мгновенно.
     const firstFull = frames[0] && typeof frames[0] === 'object' ? originalSrc(frames[0]) : null;
@@ -778,9 +835,26 @@
     }
     function renderFeature() {
       const lead = frames.slice(0, 3), rest = frames.slice(3);
-      const mosaic = `<div class="feature-mosaic feature-count-${Math.min(lead.length, 3)}">${lead.map((f, i) => renderStill(f, i, i === 0 ? 'feature-main' : 'feature-side')).join('')}</div>`;
+      // Формат верхнего блока с первым кадром: firstFrameRatio из projects.js.
+      const featureRatio = parseRatio(firstFrameRatioOf(p));
+      const mosaicStyle = featureRatio ? ` style="--feature-ratio:${featureRatio.toFixed(6)}"` : '';
+      const mosaic = `<div class="feature-mosaic feature-count-${Math.min(lead.length, 3)}"${mosaicStyle}>${lead.map((f, i) => renderStill(f, i, i === 0 ? 'feature-main' : 'feature-side')).join('')}</div>`;
       const grid = rest.length ? `<div class="feature-stills">${rest.map((f, i) => renderStill(f, i + 3)).join('')}</div>` : '';
       return mosaic + grid;
+    }
+    // firstFrameRatio: 'original' — после загрузки первого кадра подставляем
+    // его настоящие пропорции, чтобы картинка не обрезалась.
+    function applyFeatureRatio() {
+      if (!isOriginalRatio(firstFrameRatioOf(p))) return;
+      const mosaic = root.querySelector('.feature-mosaic');
+      const image = mosaic && mosaic.querySelector('.feature-main img');
+      if (!mosaic || !image) return;
+      const setRatio = () => {
+        if (!image.naturalWidth || !image.naturalHeight) return;
+        mosaic.style.setProperty('--feature-ratio', (image.naturalWidth / image.naturalHeight).toFixed(6));
+      };
+      if (image.complete && image.naturalWidth) setRatio();
+      else image.addEventListener('load', setRatio, { once: true });
     }
     const videoSection = p.video
       ? `<section class="project-section project-video" aria-label="${esc(text('videoHeading', 'Видео проекта'))}"><div id="videoContent"></div></section>`
@@ -788,8 +862,14 @@
     const description = String(p.description || '').trim()
       ? `<section class="project-description" aria-label="Описание проекта"><p>${linkify(p.description)}</p></section>`
       : '';
-    root.innerHTML = `<header class="project-header"><h1>${esc(p.title)}</h1>${p.subtitle ? '<p class="project-subtitle">'+esc(p.subtitle)+'</p>' : ''}</header>${description}${videoSection}<section class="project-section project-frames" aria-label="Галерея кадров">${renderFeature()}</section>`;
-    initLightbox(frames, p.title);
+    const gallery = frames.length
+      ? `<section class="project-section project-frames" aria-label="Галерея кадров">${renderFeature()}</section>`
+      : '';
+    root.innerHTML = `<header class="project-header"><h1>${esc(p.title)}</h1>${p.subtitle ? '<p class="project-subtitle">'+esc(p.subtitle)+'</p>' : ''}</header>${description}${videoSection}${gallery}`;
+    if (frames.length) {
+      initLightbox(frames, p.title);
+      applyFeatureRatio();
+    }
     initComparison(p);
     scheduleWarm(p.id);
     if (p.video) {
@@ -802,20 +882,8 @@
 
       // Пропорции плеера всегда совпадают с пропорциями ролика:
       // если видео не 16:9, полей вокруг кадра нет.
-      const ratioValue = value => {
-        if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : 0;
-        const s = String(value ?? '').trim().replace(',', '.');
-        if (!s) return 0;
-        const parts = s.match(/^(\d+(?:\.\d+)?)\s*[x×/]\s*(\d+(?:\.\d+)?)$/i) || s.match(/^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)$/);
-        if (parts) {
-          const w = Number(parts[1]), h = Number(parts[2]);
-          return w > 0 && h > 0 ? w / h : 0;
-        }
-        const n = Number(s);
-        return Number.isFinite(n) && n > 0 ? n : 0;
-      };
       const applyRatio = value => {
-        const ratio = ratioValue(value);
+        const ratio = parseRatio(value);
         if (!ratio) return;
         holder.style.setProperty('--video-ratio', ratio.toFixed(6));
         holder.classList.toggle('is-portrait', ratio < 1);
